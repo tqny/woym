@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model ScheduledConversation {
+  id                String   @id @default(cuid())
+  topic             String
+  topicNotes        String?  @map("topic_notes")
+  scheduledAt       DateTime @map("scheduled_at")
+  timezone          String   @default("America/New_York")
+  conversationStyle String   @default("direct") @map("conversation_style")
+  deliveryMode      String   @default("browser") @map("delivery_mode")
+  status            String   @default("scheduled")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  preparedBrief PreparedBrief?
+  liveSession   LiveSession?
+
+  @@map("scheduled_conversations")
+}
+
+model PreparedBrief {
+  id               String   @id @default(cuid())
+  conversationId   String   @unique @map("conversation_id")
+  sourceQueries    String   @map("source_queries")
+  synthesizedBrief String   @map("synthesized_brief")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  conversation ScheduledConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@map("prepared_briefs")
+}
+
+model LiveSession {
+  id             String    @id @default(cuid())
+  conversationId String    @unique @map("conversation_id")
+  startedAt      DateTime  @default(now()) @map("started_at")
+  endedAt        DateTime? @map("ended_at")
+  status         String    @default("connecting")
+
+  conversation ScheduledConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@map("live_sessions")
+}
